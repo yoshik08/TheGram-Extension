@@ -2,13 +2,13 @@
  * Clean feed on synthetic pages. Covers PRD check 6 at fixture level: content
  * a filter hides returns when the filter is turned off.
  */
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FeatureHost } from '../src/core/feature-host';
 import { getLiveScopeCount } from '../src/core/scope';
 import { resolveValues } from '../src/core/settings/resolve';
 import type { ExtensionState } from '../src/core/settings/types';
 import { ALL_SETTINGS, CLEAN_FEED, FEATURES } from '../src/features/catalog';
-import { HIDDEN_ATTR } from '../src/features/clean-feed';
+import { FEED_END, FEED_END_NOTE, HIDDEN_ATTR } from '../src/features/clean-feed';
 import { FEATURE_MODULES } from '../src/features/runtime';
 import { feedPage, feedPost, promotions, sponsoredPost, storiesTray, suggestedAccounts, suggestedPost } from './fixtures/instagram';
 
@@ -144,5 +144,126 @@ describe('Clean feed: lives', () => {
     expect(item('one').hasAttribute(HIDDEN_ATTR)).toBe(false);
     host4.stopAll();
     expect(item('two').hasAttribute(HIDDEN_ATTR)).toBe(false);
+  });
+});
+
+describe('Clean feed: no jumping, and the end of the feed', () => {
+  const note = () => document.querySelector(`[data-thegram-control="${FEED_END_NOTE}"]`);
+  const all = (extra: Record<string, boolean> = {}): ExtensionState => ({
+    killSwitch: false,
+    profileId: 'default',
+    account: 'alice',
+    values: resolveValues(extra, ALL_SETTINGS),
+  });
+  let slow: FeatureHost;
+  let scrolls: number;
+  const onScroll = () => scrolls++;
+
+  beforeEach(() => {
+    history.replaceState(null, '', '/');
+    document.body.innerHTML = feedPage(feedPost('F1'), feedPost('F2'));
+    scrolls = 0;
+    document.addEventListener('scroll', onScroll);
+  });
+  afterEach(() => {
+    document.removeEventListener('scroll', onScroll);
+    slow?.stopAll();
+    vi.useRealTimers();
+  });
+
+  it('hides an inserted post before the page paints, without waiting for the batched pass', async () => {
+    // A batching delay far longer than the test: only the immediate pass can hide it.
+    slow = new FeatureHost(FEATURE_MODULES.filter((m) => m.id === CLEAN_FEED.id), FEATURES, { doc: document, win: window }, { domDelayMs: 60_000 });
+    slow.apply(all());
+    q('.feed').insertAdjacentHTML('beforeend', suggestedPost('LATE1') + sponsoredPost('LATE2') + feedPost('LATE3'));
+    // Mutation observer callbacks run as microtasks, before rendering.
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(hidden('[data-test="post-LATE1"]')).toBe('suggested-post');
+    expect(hidden('[data-test="post-LATE2"]')).toBe('sponsored');
+    expect(hidden('[data-test="post-LATE3"]')).toBeNull();
+  });
+
+  /** Fake timers for the feature's own waits; the watcher delivers through flushNow. */
+  const start = (extra: Record<string, boolean> = {}) => {
+    slow = new FeatureHost(FEATURE_MODULES.filter((m) => m.id === CLEAN_FEED.id), FEATURES, { doc: document, win: window }, { domDelayMs: 60_000 });
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    slow.apply(all(extra));
+  };
+  const add = (html: string) => {
+    q('.feed').insertAdjacentHTML('beforeend', html);
+    slow.dom.flushNow();
+  };
+
+  it('asks Instagram for more while only hidden posts arrive, a bounded number of times, then explains with a note', () => {
+    start();
+    for (let i = 0; i < FEED_END.maxNudges; i++) {
+      add(suggestedPost(`S${i}a`) + suggestedPost(`S${i}b`));
+      vi.advanceTimersByTime(FEED_END.nudgeDelayMs);
+      expect(scrolls).toBe(i + 1);
+      expect(note()).toBeNull();
+    }
+    add(suggestedPost('LAST'));
+    vi.advanceTimersByTime(FEED_END.nudgeDelayMs);
+    expect(scrolls).toBe(FEED_END.maxNudges);
+    expect(note()?.textContent).toContain(`hid ${FEED_END.maxNudges * 2 + 1} suggested or sponsored posts`);
+    // After the list of posts, not inside Instagram's list.
+    expect(q('.feed').contains(note())).toBe(false);
+  });
+
+  it('shows the note when Instagram loads nothing after a nudge', () => {
+    start();
+    add(sponsoredPost('AD9'));
+    vi.advanceTimersByTime(FEED_END.nudgeDelayMs);
+    expect(scrolls).toBe(1);
+    expect(note()).toBeNull();
+    vi.advanceTimersByTime(FEED_END.quietMs);
+    expect(note()?.textContent).toContain('hid 1 suggested or sponsored post after this');
+  });
+
+  it('a shown post resets the count and removes the note', () => {
+    start();
+    add(suggestedPost('S1'));
+    vi.advanceTimersByTime(FEED_END.nudgeDelayMs + FEED_END.quietMs);
+    expect(note()).not.toBeNull();
+    add(feedPost('NEW1'));
+    expect(note()).toBeNull();
+    vi.advanceTimersByTime(FEED_END.nudgeDelayMs + FEED_END.quietMs);
+    expect(scrolls).toBe(1);
+    expect(note()).toBeNull();
+  });
+
+  it('"Show suggested posts" shows them on this page, and later ones too; sponsored stay hidden', () => {
+    start();
+    add(suggestedPost('S1') + sponsoredPost('AD1'));
+    vi.advanceTimersByTime(FEED_END.nudgeDelayMs + FEED_END.quietMs);
+    (note()!.querySelector('button') as HTMLButtonElement).click();
+    expect(hidden('[data-test="post-S1"]')).toBeNull();
+    expect(hidden('[data-test="post-AD1"]')).toBe('sponsored');
+    expect(note()).toBeNull();
+    add(suggestedPost('S2'));
+    expect(hidden('[data-test="post-S2"]')).toBeNull();
+  });
+
+  it('the note can be turned off on its own, stays off other pages, and goes when the feature stops', () => {
+    start({ [CLEAN_FEED.endNote]: false });
+    add(suggestedPost('S1'));
+    vi.advanceTimersByTime(FEED_END.nudgeDelayMs + FEED_END.quietMs);
+    expect(scrolls).toBe(1);
+    expect(note()).toBeNull();
+
+    slow.apply(all());
+    history.replaceState(null, '', '/someone/');
+    add(suggestedPost('S2'));
+    vi.advanceTimersByTime(FEED_END.nudgeDelayMs + FEED_END.quietMs);
+    expect(note()).toBeNull();
+
+    history.replaceState(null, '', '/');
+    slow.apply(all({ [CLEAN_FEED.threads]: true })); // restart on Home
+    add(suggestedPost('S3'));
+    vi.advanceTimersByTime(FEED_END.nudgeDelayMs + FEED_END.quietMs);
+    expect(note()).not.toBeNull();
+    slow.stopAll();
+    expect(note()).toBeNull();
   });
 });

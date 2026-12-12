@@ -17,6 +17,45 @@ afterEach(() => {
 });
 
 describe('DomWatcher', () => {
+  it('immediate subscribers get added elements in the observer callback, before any timer, and skip TheGram nodes', async () => {
+    const slow = new DomWatcher(document, { delayMs: 60_000 });
+    const now: Element[] = [];
+    const later: Element[] = [];
+    const offNow = slow.subscribe((roots) => now.push(...roots), { immediate: true });
+    const offLater = slow.subscribe((roots) => later.push(...roots));
+    const root = document.getElementById('root')!;
+    const post = document.createElement('article');
+    const ours = document.createElement('div');
+    ours.setAttribute('data-thegram', 'x');
+    root.append(post, ours);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(now).toEqual([post]);
+    expect(later).toEqual([]);
+    slow.flushNow();
+    expect(later).toEqual([post]);
+    offLater();
+    expect(slow.observing).toBe(true);
+    offNow();
+    expect(slow.observing).toBe(false);
+  });
+
+  it('the same function may be subscribed both ways and unsubscribed separately', async () => {
+    const calls: string[] = [];
+    const listener = () => calls.push('x');
+    const off1 = watcher.subscribe(listener, { immediate: true });
+    const off2 = watcher.subscribe(listener);
+    expect(watcher.subscriberCount).toBe(2);
+    off1();
+    expect(watcher.subscriberCount).toBe(1);
+    document.getElementById('root')!.append(document.createElement('p'));
+    await tick();
+    watcher.flushNow();
+    expect(calls).toEqual(['x']);
+    off2();
+    expect(watcher.observing).toBe(false);
+  });
+
   it('observes only while subscribed', () => {
     expect(watcher.observing).toBe(false);
     const unsubscribe = watcher.subscribe(() => undefined);

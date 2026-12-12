@@ -79,6 +79,7 @@ describe('settings store', () => {
       [CLEAN_FEED.lives]: false,
       [CLEAN_FEED.suggestedReels]: true,
       [CLEAN_FEED.aiPosts]: false,
+      [CLEAN_FEED.endNote]: true,
       // Fewer distractions is opt-in; once on, counts and autoplay go, the tray and Explore only if chosen.
       [DISTRACTIONS.enabled]: false,
       [DISTRACTIONS.counts]: true,

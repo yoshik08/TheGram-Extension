@@ -4,8 +4,17 @@
  * - Batches added elements and delivers only their top-most members.
  * - Ignores nodes TheGram injected.
  * - Bounds the pending set; on overflow it delivers the body once instead.
+ * - Immediate subscribers get each observer callback's added elements at once,
+ *   before the page paints, for changes that must not be seen half-done (a
+ *   post shown at full height and then hidden makes the feed jump). They must
+ *   stay cheap: they run on every callback, unbatched.
  */
 export type DomListener = (addedRoots: readonly Element[]) => void;
+
+export interface SubscribeOptions {
+  /** Deliver in the observer callback itself, before the next paint, instead of batched after the delay. */
+  immediate?: boolean;
+}
 
 export interface DomWatcherOptions {
   delayMs?: number;
@@ -22,6 +31,7 @@ export class DomWatcher {
   readonly #onError: (error: unknown) => void;
   #observer: MutationObserver | null = null;
   #listeners = new Set<DomListener>();
+  #immediate = new Set<DomListener>();
   #pending = new Set<Element>();
   #overflow = false;
   #timer: ReturnType<typeof setTimeout> | undefined;
@@ -38,15 +48,18 @@ export class DomWatcher {
   }
 
   get subscriberCount(): number {
-    return this.#listeners.size;
+    return this.#listeners.size + this.#immediate.size;
   }
 
-  subscribe(listener: DomListener): () => void {
-    this.#listeners.add(listener);
+  subscribe(listener: DomListener, options: SubscribeOptions = {}): () => void {
+    const set = options.immediate ? this.#immediate : this.#listeners;
+    // A wrapper, so the same function may be subscribed both ways.
+    const entry: DomListener = (roots) => listener(roots);
+    set.add(entry);
     if (!this.#observer) this.#connect();
     return () => {
-      this.#listeners.delete(listener);
-      if (this.#listeners.size === 0) this.#disconnect();
+      set.delete(entry);
+      if (this.subscriberCount === 0) this.#disconnect();
     };
   }
 
@@ -75,11 +88,13 @@ export class DomWatcher {
 
   #handle(records: readonly MutationRecord[]): void {
     if (records.length === 0) return;
+    const now = this.#immediate.size > 0 ? new Set<Element>() : null;
     for (const record of records) {
       for (const node of Array.from(record.addedNodes)) {
         if (node.nodeType !== 1) continue;
         const element = node as Element;
         if (element.hasAttribute(THEGRAM_ATTR)) continue;
+        now?.add(element);
         if (this.#overflow) continue;
         this.#pending.add(element);
         if (this.#pending.size > this.#maxPending) {
@@ -87,6 +102,13 @@ export class DomWatcher {
           this.#overflow = true;
         }
       }
+    }
+    // A burst too large to sort out cheaply is left to the batched listeners.
+    if (now && now.size > 0 && now.size <= this.#maxPending) this.#deliver(this.#immediate, topMost(now));
+    if (this.#listeners.size === 0) {
+      this.#pending.clear();
+      this.#overflow = false;
+      return;
     }
     if (this.#timer === undefined && (this.#pending.size > 0 || this.#overflow)) {
       this.#timer = setTimeout(() => {
@@ -111,9 +133,14 @@ export class DomWatcher {
     this.#pending.clear();
     this.#overflow = false;
     if (roots.length === 0) return;
-    for (const listener of Array.from(this.#listeners)) {
+    this.#deliver(this.#listeners, roots);
+  }
+
+  #deliver(set: Set<DomListener>, roots: readonly Element[]): void {
+    if (roots.length === 0) return;
+    for (const listener of Array.from(set)) {
       // An earlier listener may have stopped a feature during this flush; its listener must not run.
-      if (!this.#listeners.has(listener)) continue;
+      if (!set.has(listener)) continue;
       try {
         listener(roots);
       } catch (error) {

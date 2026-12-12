@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.2 (2026-12-13)
+
+### Fixed
+- The Home feed jumped up and down while hidden posts arrived. Sponsored and suggested posts are now hidden before they are drawn.
+- After a long scroll the feed stopped showing anything new. Past the posts from accounts you follow, Instagram sends only suggested posts, and Clean feed hid all of them. TheGram now asks Instagram for more a few times. Then it says so at the end of the feed, with a button to show the suggested posts.
+
+### Added
+- "Note at the end of the feed" option in Clean feed, on by default.
+
 ## 1.0.1 (2026-12-12)
 
 ### Fixed

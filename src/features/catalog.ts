@@ -45,6 +45,7 @@ export const OPTION_GROUPS: Readonly<Record<string, readonly OptionGroup[]>> = {
     { label: 'Ads and suggestions', settings: ['cleanFeed.sponsored', 'cleanFeed.suggestedPosts', 'cleanFeed.suggestedAccounts', 'cleanFeed.suggestedReels', 'cleanFeed.lives'] },
     { label: 'AI and other apps', settings: ['cleanFeed.metaAi', 'cleanFeed.aiPosts', 'cleanFeed.threads'] },
     { label: 'Covers', settings: ['cleanFeed.sensitive'] },
+    { label: 'End of the feed', settings: ['cleanFeed.endNote'] },
   ],
   distractions: [
     { label: 'Home', settings: ['distractions.homeFeed', 'distractions.storiesTray', 'distractions.autoplay'] },
@@ -177,6 +178,7 @@ export const CLEAN_FEED = {
   lives: 'cleanFeed.lives',
   suggestedReels: 'cleanFeed.suggestedReels',
   aiPosts: 'cleanFeed.aiPosts',
+  endNote: 'cleanFeed.endNote',
 } as const;
 
 export const DISTRACTIONS = {
@@ -713,6 +715,7 @@ export const FEATURES: readonly FeatureMeta[] = [
       toggle(CLEAN_FEED.id, CLEAN_FEED.aiPosts, 'Hide posts marked as AI', 'Posts and reels that carry Instagram’s “AI info” label. Posts made with AI but not labelled are not recognized.', false, CLEAN_FEED.enabled, ['ai posts', 'ai info', 'made with ai', 'generated', 'artificial']),
       toggle(CLEAN_FEED.id, CLEAN_FEED.lives, 'Hide live broadcasts', 'Live videos in the stories tray, marked “LIVE”.', false, CLEAN_FEED.enabled, ['live', 'lives', 'broadcast', 'stream']),
       toggle(CLEAN_FEED.id, CLEAN_FEED.sensitive, 'Skip sensitive-content covers', 'Open the blur Instagram puts over posts it marks “Sensitive content”, as if you pressed “See post”. Off by default; Instagram’s own Sensitive content setting decides what is shown at all.', false, CLEAN_FEED.enabled, ['sensitive', 'blur', 'warning', 'cover', 'see post']),
+      toggle(CLEAN_FEED.id, CLEAN_FEED.endNote, 'Note at the end of the feed', 'When only hidden posts are left, say so at the end of your feed, with a button to show the suggested posts.', true, CLEAN_FEED.enabled, ['end', 'caught up', 'no more posts', 'feed stops', 'nothing new']),
       toggle(CLEAN_FEED.id, CLEAN_FEED.threads, 'Hide Threads links', 'Links and buttons that send you to Threads, including the Threads entry in Instagram’s sidebar. Off by default, because that entry is part of Instagram’s own navigation.', false, CLEAN_FEED.enabled, ['threads', 'promotion', 'button']),
     ],
   },

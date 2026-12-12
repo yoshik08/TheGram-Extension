@@ -31,6 +31,14 @@ Commands come from `package.json` and the npm lockfile (`package-lock.json`). Al
 | Regenerate icons | `npm run icons` | writes `public/icon/*.png` |
 | Development mode with live reload | `npm run dev`, `npm run dev:firefox` | not run |
 
+### Feed fixes for 1.0.2, 2026-12-13
+
+From the owner's report: the Home feed stopped showing new posts after a long scroll, and moved up and down. These are fixture results only, with no live browser check (the owner asked for code-only work this time).
+- `npm run typecheck`: pass. `npm test`: 827 of 827 in 76 files, with 8 new tests: 6 in `tests/clean-feed.test.ts` ("no jumping, and the end of the feed") and 2 in `tests/dom-watcher.test.ts`. Removing the immediate subscription fails the pre-paint test. Removing the nudge fails 4 end-of-feed tests.
+- `npm run package`: `thegram-1.0.2-chrome.zip`, `thegram-1.0.2-firefox.zip`, sources zip. `npm run lint:firefox`: 0 errors, 1 known warning.
+- `npm run smoke` (headless): Chrome 102 of 102, Firefox 98 of 98 plus the 3 known not-verifiable steps. It ran on the build before the last small change, where "Show suggested posts" also stops hiding rows of suggested reels; that change is fixture-tested only.
+- **Live check that remains, in both browsers:** scroll Home past "You're all caught up" into suggested posts. The page should hold still, the note should appear after the last post, and "Show suggested posts" should show them and let the feed load on. Also check whether Instagram loads more after the dispatched `scroll` event; the note covers the case where it does not.
+
 ### Notes on running tests
 
 - Run Vitest through `npm test`, not `npx vitest`. On Windows, Git Bash and VS Code can report the working directory with a lower-case drive letter (`c:\TheGram`). If any path Vitest receives uses that spelling while another uses `C:`, Vite loads Vitest twice. Every suite then fails before running, with "Vitest failed to find the runner" or "Cannot read properties of undefined (reading 'config')".
