@@ -661,7 +661,14 @@ async function exercise(browserName, browser, base, { restart }) {
       .waitForFunction(
         (want) => {
           const ad = document.querySelector('[data-test="post-SMOKEAD"]');
-          return ad && (ad.getAttribute('data-thegram-hidden') === 'sponsored') === want && (getComputedStyle(ad).display === 'none') === want;
+          if (!ad || (ad.getAttribute('data-thegram-hidden') === 'sponsored') !== want) return false;
+          const box = ad.getBoundingClientRect();
+          // Hidden in place: no height, but a real position right after the post before it.
+          // Instagram's feed measures posts from their positions; display:none reports the
+          // top of the screen and made the live feed jump (2026-12-14).
+          const before = ad.previousElementSibling?.getBoundingClientRect();
+          const inPlace = getComputedStyle(ad).display !== 'none' && box.height === 0 && (!before || Math.abs(box.top - before.bottom) < 1);
+          return want ? inPlace && getComputedStyle(ad).visibility === 'hidden' : box.height > 0;
         },
         { timeout: 5000, polling: 100 },
         value,
@@ -1926,12 +1933,13 @@ async function exercise(browserName, browser, base, { restart }) {
       copy.querySelector('.header').insertAdjacentHTML('afterbegin', '<span>AI info</span>');
       document.querySelector('.feed').append(copy);
     });
-    const shownWhileOff = await instagram.evaluate(() => getComputedStyle(document.querySelector('[data-test="post-SMOKEAI"]')).display !== 'none');
+    // Shown means a visible height: hidden posts stay in place with none (Instagram measures post positions).
+    const shownWhileOff = await instagram.evaluate(() => document.querySelector('[data-test="post-SMOKEAI"]').getBoundingClientRect().height > 0);
     await setSetting('cleanFeed.aiPosts', true);
-    const hidden = await waitIn(instagram, () => getComputedStyle(document.querySelector('[data-test="post-SMOKEAI"]')).display === 'none');
-    const normal = await instagram.evaluate(() => getComputedStyle(document.querySelector('[data-test="post-SMOKE111"]')).display !== 'none');
+    const hidden = await waitIn(instagram, () => document.querySelector('[data-test="post-SMOKEAI"]').getBoundingClientRect().height === 0);
+    const normal = await instagram.evaluate(() => document.querySelector('[data-test="post-SMOKE111"]').getBoundingClientRect().height > 0);
     await setSetting('cleanFeed.aiPosts', false);
-    const back = await waitIn(instagram, () => getComputedStyle(document.querySelector('[data-test="post-SMOKEAI"]')).display !== 'none');
+    const back = await waitIn(instagram, () => document.querySelector('[data-test="post-SMOKEAI"]').getBoundingClientRect().height > 0);
     check(browserName, 'clean feed: "Hide posts marked as AI" hides an "AI info" post live and leaves others; off shows it again',
       shownWhileOff && hidden && normal && back, JSON.stringify({ shownWhileOff, hidden, normal, back }));
   });

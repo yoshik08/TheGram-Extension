@@ -167,6 +167,8 @@ export const CLEAN_FEED = {
   trayItem: 'a[href^="/stories/"]:not([href^="/stories/highlights/"]), [role="button"][aria-label^="Story by"], button[aria-label^="Story by"]',
   liveLabels: ['LIVE', 'Live'],
   threadsLink: 'a[href*="threads.com"], a[href*="threads.net"]',
+  /** Instagram's spinner under the Home feed while it fetches more posts. Live, Chrome, 2026-12-14. */
+  feedLoader: 'main [role="progressbar"][data-visualcompletion="loading-state"]',
 } as const;
 
 /**

@@ -31,6 +31,19 @@ Commands come from `package.json` and the npm lockfile (`package-lock.json`). Al
 | Regenerate icons | `npm run icons` | writes `public/icon/*.png` |
 | Development mode with live reload | `npm run dev`, `npm run dev:firefox` | not run |
 
+### Feed fix for 1.0.3, 2026-12-14 (live in Chrome)
+
+From the owner's report that the feed still moved on its own after 1.0.2. Found and checked live in the owner's Chrome (Claude in Chrome, owner's consent, signed-in account, unpacked 1.0.2 build). The feed is `PolarisIGVirtualList`, and its `sizeCache` was read from the page.
+- **Cause, live:** with `display: none` on hidden posts, the cache held 1691 px for a 744 px post and -468 px for a 683 px post, next to hidden posts. During reader-paced scrolling (6 wheel ticks every 1.5 s) the page jumped 1452 px on its own and then stopped scrolling. In a faster run it ended in blank padding (9600 px `padding-bottom`, every rendered post above the screen).
+- **Fix, live (rules injected into the page on the same build):** 8 scrolls down and 5 up of 8 ticks each moved exactly ±800 px. Nothing moved between scrolls (scrollY sampled every 200 ms). The cache matched every rendered post (0 mismatches, 16 hidden of 46 items), and the videos in hidden posts were paused. A first attempt at 1 px with a -1 px margin pulled the page back up and was dropped.
+- `npm run typecheck`: pass. `npm test`: 828 of 828 in 76 files. The new test fails with the old rules.
+- `npm run package`: `thegram-1.0.3-chrome.zip`, `thegram-1.0.3-firefox.zip`, sources zip. `npm run lint:firefox`: 0 errors, 1 known warning.
+- `npm run smoke` (headless, low priority): 200 pass (Chrome 102, Firefox 98), 0 failures, the 3 known Firefox not-verifiable steps. The sponsored-post step now checks the post sits in place with no height. The "Hide posts marked as AI" step expected `display: none` and failed in both browsers on the first run. It now checks the visible height, and it passes.
+- **Live, the 1.0.3 build itself, Chrome (same day).** Reloaded on chrome://extensions with real mouse input (PowerShell, owner's consent). First round: 12 scrolls of 10 ticks, 52 items, 20 hidden, 0 size mismatches, never blank, forward moves only (1000 px, shorter at the bottom while loading). That round also showed the end-of-feed note during a slow fetch, under Instagram's spinner, and the note vanished when posts arrived. Fixed: the note waits while the spinner shows (`FEED_END.loaderWaits`). Second round on the rebuilt extension: 59 items, 25 hidden, 0 mismatches, never blank, and the note never appeared while the spinner showed. 829 of 829 tests.
+- **Live, Firefox 162, same day.** Firefox started, TheGram 1.0.3 loaded as a temporary add-on (about:debugging, Load Temporary Add-on), "Start with Standard" in the welcome, Home on the signed-in account. Scrolled with real wheel input (`mouse_event`), measured from the Web Console. 26 rounds of 10 notches down, past "You're all caught up" and "Suggested Posts", and 4 up: 75 items, 0 size-cache mismatches, 0 blank samples, and the note never showed while the spinner did. A rAF probe (5,731 frames, 14 of those rounds and an 8 s pause) logged no on-screen shift of a visible post and no scroll change more than 1.5 s after a wheel event. One earlier 200 ms sample of 3008 px was wheel input piled up while the page waited at the bottom.
+- Smoke re-run on the final build: 200 pass, 0 failures, the 3 known Firefox not-verifiable steps.
+- **Live check that remains:** the end-of-feed note on an account whose suggestions are all labelled, so the note shows and stays. Also, suggested posts below "Suggested Posts" carry no label of their own and are not hidden (FEATURES.md).
+
 ### Feed fixes for 1.0.2, 2026-12-13
 
 From the owner's report: the Home feed stopped showing new posts after a long scroll, and moved up and down. These are fixture results only, with no live browser check (the owner asked for code-only work this time).

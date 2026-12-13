@@ -184,6 +184,25 @@ describe('Clean feed: no jumping, and the end of the feed', () => {
     expect(hidden('[data-test="post-LATE3"]')).toBeNull();
   });
 
+  it('hides feed items in place with no height, never with display: none (Instagram measures posts from their positions)', async () => {
+    slow = new FeatureHost(FEATURE_MODULES.filter((m) => m.id === CLEAN_FEED.id), FEATURES, { doc: document, win: window }, { domDelayMs: 0 });
+    slow.apply(all());
+    q('.feed').insertAdjacentHTML('beforeend', suggestedPost('S1') + sponsoredPost('S2') + suggestedAccounts() + promotions());
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    slow.dom.flushNow();
+    for (const selector of ['[data-test="post-S1"]', '[data-test="post-S2"]', '[data-test="suggestions"]']) {
+      expect(q(selector).hasAttribute(HIDDEN_ATTR)).toBe(true);
+      const style = getComputedStyle(q(selector));
+      expect(style.display).not.toBe('none');
+      expect(style.height).toBe('0px');
+      expect(style.visibility).toBe('hidden');
+      expect(style.overflow).toBe('hidden');
+    }
+    // Small items outside the feed list are still removed from the layout.
+    expect(getComputedStyle(q('[aria-label="Ask Meta AI"]')).display).toBe('none');
+    expect(getComputedStyle(q('[data-test="post-F1"]')).height).not.toBe('0px');
+  });
+
   /** Fake timers for the feature's own waits; the watcher delivers through flushNow. */
   const start = (extra: Record<string, boolean> = {}) => {
     slow = new FeatureHost(FEATURE_MODULES.filter((m) => m.id === CLEAN_FEED.id), FEATURES, { doc: document, win: window }, { domDelayMs: 60_000 });
@@ -216,6 +235,24 @@ describe('Clean feed: no jumping, and the end of the feed', () => {
     add(sponsoredPost('AD9'));
     vi.advanceTimersByTime(FEED_END.nudgeDelayMs);
     expect(scrolls).toBe(1);
+    expect(note()).toBeNull();
+    vi.advanceTimersByTime(FEED_END.quietMs);
+    expect(note()?.textContent).toContain('hid 1 suggested or sponsored post after this');
+  });
+
+  it('waits while Instagram still shows its loading spinner, a bounded number of times', () => {
+    document.body.insertAdjacentHTML('beforeend', '<main><div role="progressbar" data-visualcompletion="loading-state"></div></main>');
+    start();
+    add(sponsoredPost('AD9'));
+    vi.advanceTimersByTime(FEED_END.nudgeDelayMs + FEED_END.quietMs);
+    expect(note()).toBeNull();
+    // A slow fetch that ends with a shown post: no note at all.
+    add(feedPost('NEW1'));
+    vi.advanceTimersByTime(FEED_END.quietMs * (FEED_END.loaderWaits + 1));
+    expect(note()).toBeNull();
+    // A spinner that never ends: the note shows after the extra waits.
+    add(suggestedPost('S1'));
+    vi.advanceTimersByTime(FEED_END.nudgeDelayMs + FEED_END.quietMs * FEED_END.loaderWaits);
     expect(note()).toBeNull();
     vi.advanceTimersByTime(FEED_END.quietMs);
     expect(note()?.textContent).toContain('hid 1 suggested or sponsored post after this');

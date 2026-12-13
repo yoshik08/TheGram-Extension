@@ -14,13 +14,22 @@
  * and hidden a moment later made the feed jump up and down, because
  * Instagram's feed keeps measuring its posts while it scrolls.
  *
+ * Hidden posts stay in the page with no height, never `display: none`.
+ * Instagram's feed (a virtual list) measures each post as the distance from
+ * its top to the next post's top. A `display: none` element reports its top
+ * as the top of the screen, so the posts around it were stored with sizes
+ * such as 1691 px or -468 px. With those, the feed jumped on its own, left
+ * the screen blank or stopped scrolling (seen live, 2026-12-14). A post with
+ * no height keeps its real place, so every stored size is right.
+ *
  * The end of the feed. Once the posts from followed accounts run out,
  * Instagram sends only suggested posts. Hiding them leaves nothing new on the
  * page, and the page no longer grows, so Instagram can miss that more should
  * be loaded. While hidden posts pile up at the end of the feed and the
  * reader is near it, TheGram tells Instagram the page scrolled, a few times
  * at most. Then a note at the end of the feed says why nothing new appears,
- * with a button that shows the suggested posts on this page.
+ * with a button that shows the suggested posts on this page. While
+ * Instagram's spinner is shown, the note waits a little longer.
  */
 import type { FeatureContext, FeatureModule } from '../../core/feature';
 import { CLEAN_FEED as SELECT, FOLLOW_TEXTS, SELECTORS } from '../../instagram/selectors';
@@ -39,6 +48,8 @@ export const FEED_END = {
   maxNudges: 4,
   /** With nothing new this long after a nudge, Instagram is not loading more: show the note. */
   quietMs: 2500,
+  /** Extra quiet waits while Instagram's spinner is still shown (a slow fetch), before the note shows anyway. */
+  loaderWaits: 3,
   /** "Near the end": the last shown post ends within this many screen heights. */
   nearScreens: 2,
 } as const;
@@ -203,6 +214,21 @@ function startCleanFeed(ctx: FeatureContext): void {
     list.after(note);
   };
 
+  /**
+   * After a quiet wait, explain the end of the feed, unless Instagram's spinner
+   * says it is still fetching: then wait again, a bounded number of times. Live,
+   * the note appeared during a slow fetch and vanished when posts arrived.
+   */
+  const waitQuiet = (waitsLeft: number = FEED_END.loaderWaits) => {
+    scope.clearTimeout(quietTimer);
+    quietTimer = scope.timeout(() => {
+      quietTimer = undefined;
+      if (!onHome() || hiddenAtEnd === 0 || !nearEnd()) return;
+      if (waitsLeft > 0 && doc.querySelector(SELECT.feedLoader)) waitQuiet(waitsLeft - 1);
+      else showNote();
+    }, FEED_END.quietMs);
+  };
+
   /** Tell Instagram the page scrolled, so it checks whether to load more; bounded. */
   const scheduleNudge = () => {
     if (nudgeTimer !== undefined) return;
@@ -215,11 +241,7 @@ function startCleanFeed(ctx: FeatureContext): void {
       }
       nudges++;
       doc.dispatchEvent(new Event('scroll', { bubbles: true }));
-      scope.clearTimeout(quietTimer);
-      quietTimer = scope.timeout(() => {
-        quietTimer = undefined;
-        if (onHome() && hiddenAtEnd > 0 && nearEnd()) showNote();
-      }, FEED_END.quietMs);
+      waitQuiet();
     }, FEED_END.nudgeDelayMs);
   };
 
@@ -331,8 +353,22 @@ function startCleanFeed(ctx: FeatureContext): void {
   }
 }
 
+/** Reasons whose element can be an item of Instagram's feed list: hidden in place, with no height. */
+export const IN_PLACE_REASONS: readonly HiddenReason[] = ['sponsored', 'suggested-post', 'suggested-reels', 'ai', 'suggested-accounts'];
+
+/**
+ * In place: the element keeps its position, so Instagram's measurements stay
+ * right, and shows and takes nothing. `contain: strict` also clips content
+ * positioned outside it. Small items (buttons, links, tray items) are simply
+ * removed from the layout.
+ */
+const HIDDEN_STYLES = [
+  `[${HIDDEN_ATTR}]{display:none!important}`,
+  `${IN_PLACE_REASONS.map((reason) => `[${HIDDEN_ATTR}="${reason}"]`).join(',')}{display:block!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;overflow:hidden!important;visibility:hidden!important;contain:strict!important}`,
+].join('\n');
+
 export const cleanFeedModule: FeatureModule = {
   id: CLEAN_FEED.id,
-  styles: `[${HIDDEN_ATTR}]{display:none!important}\n${noteStyles(NOTE_SELECTOR)}\n${NOTE_SELECTOR}{max-width:470px;margin:16px auto}`,
+  styles: `${HIDDEN_STYLES}\n${noteStyles(NOTE_SELECTOR)}\n${NOTE_SELECTOR}{max-width:470px;margin:16px auto}`,
   start: startCleanFeed,
 };

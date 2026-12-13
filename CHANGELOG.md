@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.3 (2026-12-14)
+
+### Fixed
+- The Home feed still moved on its own while scrolling, sometimes left the screen blank, and sometimes stopped scrolling. Instagram's feed works out each post's height from where the next post starts. Hidden posts were removed from the layout, so the heights stored around them were wrong. Hidden posts now stay in place with no height, and the feed scrolls normally.
+- The "Instagram has nothing new" note at the end of the feed could appear while Instagram was still loading, then vanish. It now waits while Instagram's loading spinner is shown.
+
 ## 1.0.2 (2026-12-13)
 
 ### Fixed
