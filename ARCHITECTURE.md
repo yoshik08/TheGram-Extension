@@ -152,6 +152,10 @@ Contextual controls are real `<button>` elements with an accessible name, a tool
   - Before applying, it removes its attribute and reads Instagram's own values. A variable is changed only when the page defines it and its value is dark and opaque, written back in the variable's own format: an `r, g, b` triplet or a CSS color.
   - This value gate is what makes unverified variable names safe: a wrong name changes nothing.
   - Re-evaluation is triggered only by class or style changes on `<html>`/`<body>` (a targeted observer, not subtree), the system color-scheme query, and navigation.
+- **Chat backgrounds** (`src/features/chat-backgrounds/`) paint the conversation's pane and make Instagram's covering layers see-through, rather than restyle elements by class name.
+  - Instagram's class names are generated and change. Which layers are opaque was not visible until the owner's report (2026-12-14), where a background set on `main` was covered completely.
+  - The covering layers are found by geometry: `elementsFromPoint` at three points in the message area, between the topmost element and the pane. A layer counts only when it spans most of the area and is opaque, dark and without a picture. Bubbles and menus are too small, and light surfaces and chat-theme pictures fail the color test. The same value gate as the OLED theme makes a wrong guess harmless.
+  - Hit-testing forces layout, so it is bounded. It runs for at most 12 DOM batches after the chat, the pane or a cleared layer changes, then stops until the next such change.
 - **TheGram’s extension pages** share controls in `base.css`. The settings entrypoint supplies a neobrutalist palette and component styles in `dashboard.css`. The popup and Gallery use the OLED palette in `tokens.css`. DESIGN.md records both surfaces.
 
 ## In-page features: one rule for "as if nothing happened"

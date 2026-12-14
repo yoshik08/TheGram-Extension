@@ -1,7 +1,7 @@
 {
   "name": "thegram",
   "description": "Open source browser extension for customizing Instagram Web in your existing session",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "private": true,
   "license": "MIT",
   "type": "module",

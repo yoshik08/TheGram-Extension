@@ -188,7 +188,11 @@ Hidden words and accounts (`filter.content`): **browser equivalent**.
 
 ### Chat backgrounds
 
-Chat backgrounds (`dm.chat-backgrounds`): **partial support**. Only this browser sees them; the other person sees Instagram's chat theme. The background is set on the conversation pane, and whether Instagram's inner layers cover it is unverified. Image, GIF and video backgrounds and bubble tint are not offered.
+Chat backgrounds (`dm.chat-backgrounds`): **partial support**. Only this browser sees them; the other person sees Instagram's chat theme. Image, GIF and video backgrounds and bubble tint are not offered.
+
+- Instagram draws a conversation on opaque black layers of its own. Live on 2026-12-14 they covered the background completely. Since 1.0.4 TheGram makes the large, dark, opaque layers behind the messages see-through. It finds them by testing what lies under three points of the message area, not by Instagram's class names. The fix is fixture- and smoke-tested, not yet seen live.
+- The header and the message box row keep Instagram's color. A covering layer that is translucent, draws a picture (an Instagram chat theme) or ignores pointer events stays as it is, and the background stays hidden behind it.
+- The presets are dark. While Instagram is in its light appearance they are not drawn, and the menu says "Shows only while Instagram is dark".
 
 ### Message templates
 

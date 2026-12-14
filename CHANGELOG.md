@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.4 (2026-12-14)
+
+### Fixed
+- Chat backgrounds did nothing you could see: choosing Dusk, Midnight or another background left the chat black. Instagram draws the conversation on black layers of its own, which covered the background. TheGram now makes those layers see-through behind the messages. Message bubbles, menus and pictures are left alone.
+- The backgrounds faded from almost black to black and were hard to tell apart from Pure black. Midnight, Forest, Dusk, Ocean and Ember now show their color clearly and stay dark enough to read.
+
+### Changed
+- While Instagram is in its light appearance, chat backgrounds are not drawn, because they are dark. The background menu says so.
+
 ## 1.0.3 (2026-12-14)
 
 ### Fixed

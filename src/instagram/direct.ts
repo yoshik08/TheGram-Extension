@@ -89,6 +89,42 @@ export function chatBarPlace(doc: Document): Element | null {
   return main?.querySelector(COMPOSER.textbox) ? main : null;
 }
 
+/** The conversation's message box: an editable textbox that is not TheGram's, preferring one labelled "Message". */
+export function messageBox(doc: Document): HTMLElement | null {
+  const boxes = Array.from(doc.querySelectorAll<HTMLElement>(COMPOSER.textbox)).filter((box) => !box.closest('[data-thegram]'));
+  return boxes.find((box) => COMPOSER.preferredLabel.test(box.getAttribute('aria-label') ?? '')) ?? boxes[0] ?? null;
+}
+
+export interface ConversationPane {
+  /** The element that holds the open conversation, without the inbox beside it. */
+  pane: Element;
+  /** The conversation's header, when found. */
+  header: Element | null;
+  /** The conversation's message box, when rendered. */
+  box: HTMLElement | null;
+}
+
+/**
+ * The open conversation's pane: the closest element holding both its header
+ * and its message box, which leaves out the inbox column beside it. `main`
+ * while either is missing (still loading, or a header Instagram labels in
+ * another language), or when that element would also hold `main`. Null
+ * without a `main`.
+ */
+export function conversationPane(doc: Document): ConversationPane | null {
+  const main = doc.querySelector('main, [role="main"]');
+  if (!main) return null;
+  const header = threadHeader(doc)?.header ?? null;
+  const box = messageBox(doc);
+  let pane: Element = main;
+  if (header && box) {
+    let common: Element | null = header;
+    while (common && !common.contains(box)) common = common.parentElement;
+    if (common && !common.contains(main)) pane = common;
+  }
+  return { pane, header, box };
+}
+
 /** The open conversation's title, or null. */
 export function threadTitle(doc: Document): string | null {
   return threadHeader(doc)?.title ?? null;

@@ -8,6 +8,7 @@
  */
 import type { FeatureContext, FeatureModule } from '../../core/feature';
 import { loadList, saveList, TEMPLATE_LIMIT, watchList } from '../../core/settings/lists';
+import { messageBox } from '../../instagram/direct';
 import { COMPOSER } from '../../instagram/selectors';
 import { INJECTED_CONTROL_STYLES } from '../../ui/control-styles';
 import { createIcon } from '../../ui/icons';
@@ -18,11 +19,8 @@ export const CONTROL_NAME = 'dm-templates';
 const CONTROL_SELECTOR = `[data-thegram-control="${CONTROL_NAME}"]`;
 const SAVE_ID = '__save';
 
-/** The conversation's message box, preferring one labelled "Message…". */
-export function findComposer(doc: Document): HTMLElement | null {
-  const boxes = Array.from(doc.querySelectorAll<HTMLElement>(COMPOSER.textbox)).filter((box) => !box.closest('[data-thegram]'));
-  return boxes.find((box) => COMPOSER.preferredLabel.test(box.getAttribute('aria-label') ?? '')) ?? boxes[0] ?? null;
-}
+/** The conversation's message box, preferring one labelled "Message…" (src/instagram/direct.ts). */
+export const findComposer = messageBox;
 
 /** Put text at the caret of an editable element, as typing would. */
 export function insertText(box: HTMLElement, text: string): void {

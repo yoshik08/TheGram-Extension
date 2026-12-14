@@ -2040,12 +2040,37 @@ async function exercise(browserName, browser, base, { restart }) {
 
   await attempt('chat backgrounds', async () => {
     step = 'chat backgrounds';
+    // Live (2026-12-14), Instagram's own opaque layers covered a background set on the pane, and the old step, which
+    // only read the pane's own color, passed anyway. This conversation has the same layers: an inbox beside it and the
+    // messages on an opaque black layer, fixed in view so the browser's hit test reaches it.
+    const chatKey = `acct:${fixtureAccount}:chatBackgrounds`;
+    await dashboard.evaluate((k) => (globalThis.browser ?? globalThis.chrome).storage.local.set({ [k]: { 111: 4 } }), chatKey);
     await featureOn('chatBackgrounds', true);
     await instagram.goto('https://www.instagram.com/direct/t/111/');
-    const painted = await waitIn(instagram, () => document.querySelector('main')?.getAttribute('data-thegram-chat-bg') === '1' && getComputedStyle(document.querySelector('main')).backgroundColor === 'rgb(0, 0, 0)');
+    await instagram.waitForSelector('main');
+    await instagram.evaluate(() => document.querySelector('main').insertAdjacentHTML('beforeend', `<div data-test="dm" style="position:fixed;inset:0;z-index:5;display:flex">
+      <div style="width:300px;background:rgb(0,0,0)"></div>
+      <div data-test="dm-thread" style="flex:1;display:flex;flex-direction:column">
+        <div style="height:60px;display:flex;justify-content:space-between;background:rgb(0,0,0)"><h2>friend</h2><div><div role="button"><svg aria-label="Conversation information" width="24" height="24"></svg></div></div></div>
+        <div data-test="dm-layer" style="flex:1;background:rgb(0,0,0)"><div data-test="dm-bubble" style="display:inline-block;margin:24px;padding:8px 12px;background:rgb(37,41,46);color:#fff">Hi</div></div>
+        <div style="padding:8px"><div><div role="textbox" contenteditable="true" aria-label="Message" style="height:40px"></div></div></div>
+      </div></div>`));
+    const shown = await waitIn(instagram, () => {
+      const thread = document.querySelector('[data-test="dm-thread"]');
+      const r = document.querySelector('[data-test="dm-layer"]').getBoundingClientRect();
+      // What you see in the middle of the messages: the topmost element with a color or a picture.
+      const seen = document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+        .find((el) => getComputedStyle(el).backgroundImage !== 'none' || getComputedStyle(el).backgroundColor !== 'rgba(0, 0, 0, 0)');
+      return thread.getAttribute('data-thegram-chat-bg') === '4' && seen === thread && getComputedStyle(thread).backgroundImage.includes('linear-gradient');
+    });
+    const bubble = await instagram.$eval('[data-test="dm-bubble"]', (el) => getComputedStyle(el).backgroundColor);
     await featureOn('chatBackgrounds', false);
-    const plain = await waitIn(instagram, () => !document.querySelector('[data-thegram-chat-bg]'));
-    check(browserName, 'chat backgrounds: a chat gets the pure black background live; off removes it', painted && plain, JSON.stringify({ painted, plain }));
+    const restored = await waitIn(instagram, () => !document.querySelector('[data-thegram-chat-bg], [data-thegram-chat-clear]')
+      && getComputedStyle(document.querySelector('[data-test="dm-layer"]')).backgroundColor === 'rgb(0, 0, 0)');
+    await removeStored(chatKey);
+    await instagram.evaluate(() => document.querySelector('[data-test="dm"]')?.remove());
+    check(browserName, 'chat backgrounds: Dusk shows through Instagram’s opaque message layer, a bubble keeps its color, off gives the layer back',
+      shown && bubble === 'rgb(37, 41, 46)' && restored, JSON.stringify({ shown, bubble, restored }));
   });
 
   await attempt('notification history', async () => {

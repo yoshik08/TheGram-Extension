@@ -310,15 +310,20 @@ export const CHAT_BACKGROUNDS = {
   default: 'chatBackgrounds.default',
 } as const;
 
-/** Chat background presets: index = stored value. Dark, so Instagram's light text stays readable. */
+/**
+ * Chat background presets: index = stored value (never renumber). Dark, so
+ * Instagram's light text stays readable (tests/chat-backgrounds.test.ts checks
+ * the contrast), with a tint strong enough to tell apart from Pure black; the
+ * first versions faded from near-black to black and looked like no change.
+ */
 export const CHAT_BACKGROUND_PRESETS: ReadonlyArray<{ value: number; label: string; css: string }> = [
   { value: 0, label: 'Instagram’s own', css: '' },
   { value: 1, label: 'Pure black', css: '#000' },
-  { value: 2, label: 'Midnight', css: 'linear-gradient(160deg, #0b1020 0%, #000 70%)' },
-  { value: 3, label: 'Forest', css: 'linear-gradient(160deg, #0a1a12 0%, #000 70%)' },
-  { value: 4, label: 'Dusk', css: 'linear-gradient(160deg, #1c0f1f 0%, #07040a 70%)' },
-  { value: 5, label: 'Ocean', css: 'linear-gradient(160deg, #04161c 0%, #000 70%)' },
-  { value: 6, label: 'Ember', css: 'linear-gradient(160deg, #1f0d06 0%, #000 70%)' },
+  { value: 2, label: 'Midnight', css: 'linear-gradient(160deg, #15234f 0%, #0a1229 45%, #020308 100%)' },
+  { value: 3, label: 'Forest', css: 'linear-gradient(160deg, #10392a 0%, #081c14 45%, #010504 100%)' },
+  { value: 4, label: 'Dusk', css: 'linear-gradient(160deg, #3d1849 0%, #1d0b25 45%, #060208 100%)' },
+  { value: 5, label: 'Ocean', css: 'linear-gradient(160deg, #073646 0%, #031b23 45%, #010608 100%)' },
+  { value: 6, label: 'Ember', css: 'linear-gradient(160deg, #45190a 0%, #210c05 45%, #070201 100%)' },
 ];
 
 export const CHAT_TOOLS = {

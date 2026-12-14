@@ -31,6 +31,20 @@ Commands come from `package.json` and the npm lockfile (`package-lock.json`). Al
 | Regenerate icons | `npm run icons` | writes `public/icon/*.png` |
 | Development mode with live reload | `npm run dev`, `npm run dev:firefox` | not run |
 
+### Chat backgrounds fix for 1.0.4, 2026-12-14 (cloud container, no live check yet)
+
+From the owner's report "themes not working", with a screenshot of a chat in Chrome: Dusk marked current, the conversation black. Run in a Claude Code cloud container (Linux, Node 22.23.5) with no access to the owner's browser or to Instagram.
+- **Cause, from the screenshot:** every sampled pixel of the conversation was `rgb(0, 0, 0)`, including the top-left corner where Dusk began (`#1c0f1f`). The background was set on `main`, and Instagram's own opaque layers covered it. FEATURES.md had listed exactly this as the unverified risk. The old smoke step passed anyway: it used Pure black and read only `main`'s own color, which cannot tell shown from covered. The old presets were also near-black (Dusk `#1c0f1f`, Midnight `#0b1020`) and faded to black by 70%.
+- `npm run typecheck`: pass. `npm test`: 836 of 836 in 76 files, 7 of them new in `tests/chat-backgrounds.test.ts`. With the old presets the preset test fails; with layer clearing disabled 3 layer tests fail.
+- `npm run package`: `thegram-1.0.4-chrome.zip`, `thegram-1.0.4-firefox.zip`, sources zip. `npm run lint:firefox`: 0 errors, 1 known warning.
+- Smoke, Chrome only (Chromium 158.0.8127.88 from Playwright's bundle, see the notes below; Firefox is not installed in the container):
+  - On the fix (build before the version bump): 102 of 102.
+  - **On the old code** (`src/` from `de87cff`, same smoke script): 101 pass, and the new chat backgrounds step **fails** (`"shown": false`). The fixture reproduces the live failure.
+  - From the 1.0.4 store zip unpacked into a new folder (`SMOKE_CHROME_EXTENSION`): 102 of 102.
+- Not run for this change: smoke in Firefox, `npm run ui-audit` (it has no chat background surface; the only new UI is a disabled row in the existing menu), `npm run perf`.
+- The container's network proxy logged 20 refused connections to `www.instagram.com:443` during each Chrome smoke run. The harness answers Instagram's requests itself, so these are Chromium's own connection attempts outside the interception, probably preconnects (not investigated); the proxy refused them, so nothing reached Instagram.
+- **Live check that remains, in Chrome then Firefox:** load the 1.0.4 build, open a chat, choose Dusk from the moon button beside the message box. A purple tint should show behind the messages, strongest at the top-left, with bubbles unchanged. Scroll the messages and switch chats. Then choose "Instagram's own" and turn the feature off; the chat should be plain black again. If it is still black with Dusk on, check in DevTools whether any element carries `data-thegram-chat-clear`, and which element under the messages has an opaque background.
+
 ### Feed fix for 1.0.3, 2026-12-14 (live in Chrome)
 
 From the owner's report that the feed still moved on its own after 1.0.2. Found and checked live in the owner's Chrome (Claude in Chrome, owner's consent, signed-in account, unpacked 1.0.2 build). The feed is `PolarisIGVirtualList`, and its `sizeCache` was read from the page.
@@ -54,6 +68,7 @@ From the owner's report: the Home feed stopped showing new posts after a long sc
 
 ### Notes on running tests
 
+- In a Linux cloud container running as root (2026-12-14), Chromium refuses to start without `--no-sandbox`, and the smoke script passes no such flag. Point `CHROME_PATH` at a two-line wrapper instead: `#!/bin/sh` then `exec /opt/pw-browsers/chromium-1243/chrome-linux64/chrome --no-sandbox "$@"`, and run `CHROME_PATH=<wrapper> node scripts/smoke-browsers.mjs chrome`. Firefox is not installed there.
 - Run Vitest through `npm test`, not `npx vitest`. On Windows, Git Bash and VS Code can report the working directory with a lower-case drive letter (`c:\TheGram`). If any path Vitest receives uses that spelling while another uses `C:`, Vite loads Vitest twice. Every suite then fails before running, with "Vitest failed to find the runner" or "Cannot read properties of undefined (reading 'config')".
   - `scripts/vitest.mjs` spells every path it passes with an upper-case drive: the working directory, the Vitest CLI path and npm's `INIT_CWD`, `npm_package_json` and `npm_config_local_prefix`.
   - Until 2026-12-07 it corrected only the working directory. The CLI path, resolved from the script's own location, kept the lower-case spelling, which caused the intermittent "no tests" runs recorded earlier.
@@ -197,7 +212,7 @@ Run on Windows 11 with Node 26.13.0, headless Chrome 156.0.8078.48 and headless 
 | Video controls: keyboard | M mutes and unmutes the video in view |
 | Chat tools | "Hide this chat" by keyboard stores the chat for the account and hides its inbox row with the note; forgetting it shows the row |
 | Ghost mode: Mark as read | a read-receipt request made in the page world is held (it never reaches the network), and "Mark as read" sends exactly one request |
-| Chat backgrounds | a chat gets the pure black background live; off removes it |
+| Chat backgrounds | Dusk shows through Instagram’s opaque message layer, a bubble keeps its color, off gives the layer back (step replaced 2026-12-14; the earlier step only read the pane’s own color) |
 | Notification history | a notifications panel is stored for the account and listed in Your history |
 | Follow requests log | Follow turning into Requested is stored as pending and listed in Your history |
 | Reels auto-scroll | a real clip recorded in the page plays to its end, and the next reel is scrolled to the top |
@@ -305,7 +320,7 @@ Two existing steps failed first, and both were out-of-date checks, not code bugs
 | Dashboard "Your history" | `tests/history-section.test.ts` | No-account message; visits, Reels usage, follower analysis and downloads for the chosen account only; switching accounts; clear only after confirming; relative times |
 | Quick access | `tests/quick-access.test.ts` | Favorites toggle and validation; recent list order, bound and recording from a switch; preset change lists; every preset value valid; one-write apply and reset; dashboard preset confirmation with count and status; favorite and recent rows |
 | Not offered | `tests/not-offered.test.ts` | Searches for well-known left-out behaviors find their explanation; real settings are not crowded out; every listed id is classified in FEATURES.md |
-| Chat backgrounds | `tests/chat-backgrounds.test.ts` | Conversation from the path; off by default; default background in conversations only; per-chat choice from the button, stored for the account; other chats keep the default; cleanup |
+| Chat backgrounds | `tests/chat-backgrounds.test.ts` | Conversation from the path; off by default; default background in conversations only; per-chat choice from the button, stored for the account; other chats keep the default; cleanup; the conversation pane rather than the inbox; only large dark opaque layers cleared (stubbed hit test and sizes); layers given back on "Instagram’s own", outside a chat and when off; hit-testing stops after the settle bound and resumes when a cleared layer is replaced; nothing drawn while Instagram is light, with the menu note; preset contrast and visible tint |
 | Popup quick action | `tests/popup-quick-action.test.ts` | Ready, paused, disabled, no host access, not a post |
 | P1 1b extensions (2026-12-09) | `tests/cheap-extensions.test.ts` | Clean feed suggested reels (posts and rows) and AI-labelled posts, captions mentioning the words untouched, later posts, off and kill switch; "Hide who you know" (recognition, facepile with avatars, "liked this" line, post kept, kill switch); sidebar order (list child, orders, notifications by icon, missing profile entry, off and pause); keyboard shortcuts (key map, typing targets, current video, play, mute, skip, on, off, kill switch); voice-message confirmation in chats only; Accent color rules, attribute, every color, off, kill switch, late sidebar tint, scopes |
 | Live previews (2026-12-09) | `tests/live-previews.test.ts` | Accent, font, date and chat background previews follow values and say when off |

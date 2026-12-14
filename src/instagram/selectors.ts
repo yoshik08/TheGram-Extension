@@ -279,6 +279,28 @@ export const COMPOSER = {
 } as const;
 
 /**
+ * Chat backgrounds (src/features/chat-backgrounds). Instagram draws a
+ * conversation on its own opaque layers, which cover a background set on the
+ * pane beneath them (owner's report, 2026-12-14: Dusk chosen, every pixel of
+ * the pane stayed rgb(0, 0, 0)). Those layers are found by hit-testing points
+ * in the message area, never by class names; a layer counts when it spans
+ * most of that area, so message bubbles and menus are never matched.
+ */
+export const CHAT_PANE = {
+  /** Points tested in the message area, as fractions of its width and height. */
+  samples: [
+    [0.3, 0.25],
+    [0.5, 0.5],
+    [0.7, 0.75],
+  ] as ReadonlyArray<readonly [number, number]>,
+  /** A layer covers the message area when it is at least these shares of its width and height. */
+  minWidth: 0.6,
+  minHeight: 0.4,
+  /** Smaller message areas (still laying out) are not tested. */
+  minSide: 40,
+} as const;
+
+/**
  * Instagram's own More menu (src/features/instagram-menu): the popup that
  * holds the Settings link (/accounts/edit/) and Your activity. Found by href,
  * which is not localized. Modeled, not captured.

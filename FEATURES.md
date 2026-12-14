@@ -1090,18 +1090,21 @@ Partial and unavailable entries must have a matching section in [COMPATIBILITY.m
 - Covers part of `dm.backgrounds`. Sources: audit summary v1.3.0, v1.3.2, v1.3.3 and v1.6.0 "Per-chat backgrounds, bubble tint, video/GIF backgrounds, background editor"; PRD Messages "Custom chat backgrounds", "GIF and video backgrounds".
 - Feasibility: partial support. Preset backgrounds only; images, GIFs, videos and bubble tint are not offered yet.
 - Behavior:
-  - In a conversation (`/direct/t/<id>/`), the conversation pane (`main`) gets a background: the chat's own choice, else the default setting. The presets are dark so Instagram's text stays legible: Instagram's own, Pure black, Midnight, Forest, Dusk, Ocean, Ember.
+  - In a conversation (`/direct/t/<id>/`), the conversation's pane gets a background: the chat's own choice, else the default setting. The pane is the closest element holding the chat's header and its message box (`conversationPane`, `src/instagram/direct.ts`), so the inbox beside it is left out; until both exist it is `main`. The presets are dark so Instagram's text stays legible: Instagram's own, Pure black, Midnight, Forest, Dusk, Ocean, Ember. Since 1.0.4 the tinted presets start from a clearly visible color (a test keeps Instagram's grey text at 4.5:1 or more on every color stop).
+  - Instagram's own layers over the messages are made see-through: three points in the message area are hit-tested (`CHAT_PANE`, `src/instagram/selectors.ts`), and a layer between those points and the pane is cleared when it spans most of the area and has an opaque dark color and no picture. Bubbles, menus, light surfaces and pictures are never cleared. Hit-testing runs for at most 12 page changes after the chat, its pane or a cleared layer changes, then stops until the next such change.
+  - While Instagram is positively light, nothing is drawn (the presets are dark), and the menu's first row, disabled, says "Shows only while Instagram is dark".
   - A "Chat background" button before the message box opens a menu: "Same as every chat" or a preset, with the current choice marked.
   - Per-chat choices are kept for the confirmed account under `acct:<account>:chatBackgrounds` (at most 200 chats).
-  - Attribute and stylesheet only; turning it off removes both.
+  - Attributes and stylesheet only; turning it off, choosing "Instagram's own" or leaving the chat removes the background and gives every cleared layer back.
 - Options: `chatBackgrounds.enabled` (off), `chatBackgrounds.default` (choice, Pure black)
 - Implementation: implemented (`src/features/chat-backgrounds/`, presets in `CHAT_BACKGROUND_PRESETS`)
 - Verification:
-  - Fixture-tested: `tests/chat-backgrounds.test.ts`.
-  - Live Chrome: pending. Live Firefox: pending.
-- Remaining manual checks: turn it on, open a chat, and confirm the background shows behind the messages rather than being covered by Instagram's own pane colors. Set a per-chat background, then reload and confirm it is kept.
-- Known limitations: Instagram's inner containers may paint their own background over `main`. If so, the target element needs a live fix in one place (`apply` in the module).
-- Browser smoke-tested 2026-12-09 in headless Chrome 156.0.8078.48 and Firefox 161.0.1 (synthetic pages, `npm run smoke`): a chat gets the pure black background live; off removes it.
+  - Fixture-tested: `tests/chat-backgrounds.test.ts` (pane choice, layer clearing, release, the hit-test bound, light appearance, preset contrast).
+  - Live Chrome, 2026-12-14, 1.0.3 (owner's report and screenshot): **failed**. With Dusk chosen, every sampled pixel of the conversation was `rgb(0, 0, 0)`, including the top-left corner where Dusk starts: Instagram's own layers covered the pane. Fixed in 1.0.4; the fix itself is not yet seen live.
+  - Live Firefox: pending.
+- Remaining manual checks: on the 1.0.4 build, open a chat, choose Dusk from the moon button, and confirm a purple tint behind the messages, strongest at the top-left; bubbles keep their colors; scrolling the messages and switching chats keep it; "Instagram's own" and turning the feature off bring back plain black. Set a per-chat background, then reload and confirm it is kept. If it is still black, Troubleshooting should show whether any element carries `data-thegram-chat-clear`.
+- Known limitations: the header and the message box row keep Instagram's own color, so the background shows in the message area. A covering layer that is translucent, carries a picture (an Instagram chat theme) or ignores pointer events is not cleared. Until the header and message box both render, the background goes on `main`.
+- Browser smoke-tested 2026-12-09 in headless Chrome 156.0.8078.48 and Firefox 161.0.1 (synthetic pages, `npm run smoke`): a chat gets the pure black background live; off removes it. That step read only the pane's own color and could not see the covering layer. Replaced 2026-12-14 (Chromium in the cloud container, see TESTING.md) by a step with an opaque layer over the messages, which checks what is visible in the middle of the messages.
 
 ### confirm.actions: Confirm actions
 
