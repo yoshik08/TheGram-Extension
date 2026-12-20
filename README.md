@@ -9,7 +9,7 @@
   <img alt="Manifest V3" src="https://img.shields.io/badge/Manifest-V3-f5f5f7?style=for-the-badge&labelColor=1c1c1e">
   <img alt="Free, no account" src="https://img.shields.io/badge/price-free-f5f5f7?style=for-the-badge&labelColor=1c1c1e">
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-f5f5f7?style=for-the-badge&labelColor=1c1c1e"></a>
-  <img alt="Early development" src="https://img.shields.io/badge/status-1.0.1-ffe366?style=for-the-badge&labelColor=1c1c1e">
+  <img alt="Early development" src="https://img.shields.io/badge/status-1.0.3-ffe366?style=for-the-badge&labelColor=1c1c1e">
 </p>
 
 <p align="center">
@@ -147,13 +147,13 @@ To update, rebuild and click the reload icon on the TheGram card.
 1. Open `about:debugging#/runtime/this-firefox`.
 2. Click **Load Temporary Add-on…** and choose `.output/firefox-mv3/manifest.json`.
 
-**To keep it**, Firefox release builds only keep signed add-ons. Sign `thegram-1.0.1-firefox.zip` through addons.mozilla.org (an unlisted submission stays private; upload `thegram-1.0.1-sources.zip` when it asks for sources), or use Firefox Developer Edition or Nightly with `xpinstall.signatures.required` set to `false` in `about:config`.
+**To keep it**, Firefox release builds only keep signed add-ons. Sign `thegram-1.0.3-firefox.zip` through addons.mozilla.org (an unlisted submission stays private; upload `thegram-1.0.3-sources.zip` when it asks for sources), or use Firefox Developer Edition or Nightly with `xpinstall.signatures.required` set to `false` in `about:config`.
 
 After installing, open about:addons → TheGram → **Permissions** and make sure access to `www.instagram.com` is allowed. TheGram cannot work without it, and the popup offers an **Allow on instagram.com** button when it is missing.
 
 ### Building from source (add-on reviewers)
 
-The sources zip (`thegram-1.0.1-sources.zip`) holds everything needed. With Node.js 26.13.0 and npm 11.20.0 (any Node 22.12+ works):
+The sources zip (`thegram-1.0.3-sources.zip`) holds everything needed. With Node.js 26.13.0 and npm 11.20.0 (any Node 22.12+ works):
 
 ```sh
 npm ci
