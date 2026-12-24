@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="public/icon/128.png" width="96" height="96" alt="TheGram icon">
+  <a href="#get-started"><img src="docs/readme/hero.svg" width="100%" alt="TheGram: Instagram Web, with switches. Sponsored posts, suggestions, like counts and the stories tray leave the feed one after another, and the page turns true black"></a>
 </p>
 
 <h1 align="center">TheGram</h1>
@@ -28,7 +28,7 @@
 
 There is no TheGram account, no backend, no subscription, no analytics and no remote code. It never asks for your Instagram password and never reads your cookies. Everything it keeps stays in your browser profile, separately for each Instagram account you use.
 
-> **Status: early development.** Every feature below works in Chrome and Firefox on test pages and passes 773 automated tests. On live instagram.com, **only part has been checked, and only in Chrome**: the feed, a profile, the inbox and a chat, OLED dark, Save to Gallery and Profile tools. Reels, stories, Notifications, Ghost mode as others see it, and everything in Firefox are not checked live yet, so expect rough edges, and check ghost mode with a second account before you rely on it. [TESTING.md](TESTING.md) lists exactly what was and was not checked.
+> **Status: early development.** Every feature below works in Chrome and Firefox on test pages and passes 802 automated tests. On live instagram.com, **only part has been checked, and only in Chrome**: the feed, a profile, the inbox and a chat, OLED dark, Save to Gallery and Profile tools. Reels, stories, Notifications, Ghost mode as others see it, and everything in Firefox are not checked live yet, so expect rough edges, and check ghost mode with a second account before you rely on it. [TESTING.md](TESTING.md) lists exactly what was and was not checked.
 
 <table>
   <tr><td><b>Platform</b></td><td>Desktop Chrome and Desktop Firefox 140 or later, both Manifest V3</td></tr>
@@ -41,14 +41,8 @@ There is no TheGram account, no backend, no subscription, no analytics and no re
 </table>
 
 <p align="center">
-  <img src="docs/screenshots/dashboard.png" alt="TheGram's settings dashboard on true black, with the first-run starting points" width="100%">
+  <img src="docs/readme/controls.svg" width="100%" alt="TheGram's controls beside a post: a clean link button, a download button with its menu (download locally, or save to Gallery), and the ghost button in the sidebar">
 </p>
-<p align="center">
-  <img src="docs/screenshots/popup.png" alt="The toolbar popup with the pause switch, search, quick actions and ghost mode" width="49%">
-  <img src="docs/screenshots/gallery.png" alt="The Gallery: collections on the left, files as cards with big thumbnails" width="49%">
-</p>
-
-> Screenshots use TheGram's synthetic test pages and data, so names and files are made up.
 
 ## Why TheGram
 
@@ -60,9 +54,10 @@ There is no TheGram account, no backend, no subscription, no analytics and no re
 
 ## Features
 
-Every feature has its own switch, and most have options. Features marked *off by default* are opt-in.
+Every feature has its own switch, and most have options. Features marked *off by default* are opt-in. Open a group to read about each one.
 
-### Privacy
+<details>
+<summary><b>Privacy</b>: Ghost mode, app lock, direct outside links, copy clean link, confirm actions</summary>
 
 - **Ghost mode** *(off by default)*. Stops this browser from telling others that you viewed their story, read their messages or are typing, each separately, plus an option to stop Instagram saving what you open from search to its Recent list. The popup and the **ghost button** in Instagram's sidebar show what was held back on the current tab. It cannot hide everything: see [COMPATIBILITY.md](COMPATIBILITY.md#ghost-mode). When you choose, **Mark as seen** (in Story tools) and **Mark as read** (in a chat) send the one signal TheGram held back, and lists of people can still see your views and read receipts.
 - **App lock** *(off by default)*. A passcode covers Instagram and TheGram's own pages until you enter it, right on the lock screen or in the popup. The passcode box on Instagram belongs to TheGram, so Instagram's page cannot read it. It locks on browser start, on demand and after a time you choose. It hides Instagram from people nearby. It does not protect your account.
@@ -70,27 +65,39 @@ Every feature has its own switch, and most have options. Features marked *off by
 - **Copy clean link.** A button after Share copies `instagram.com/p/…` or `/reel/…` without `igsh` and `utm_source`.
 - **Confirm actions** *(off by default)*. A small question beside the button asks before a like, follow, unfollow, story like, repost, call, comment or accepted follow request.
 
-### Feed and filtering
+</details>
+
+<details>
+<summary><b>Feed and filtering</b>: Clean feed, fewer distractions, hidden words and accounts, simplify Instagram</summary>
 
 - **Clean feed.** Removes sponsored posts, suggested posts and reels, "Suggested for you" lists and Meta AI prompts, and optionally posts Instagram labels "AI info". Optionally the Threads links, live broadcasts in the tray and the blur over sensitive posts. Turning it off brings everything back.
 - **Fewer distractions** *(off by default)*. Hides like and view counts, stops feed videos autoplaying, and can hide the stories tray, the whole Home feed, the Explore grid, profile highlights and "Followed by …" lines. A button shows each once.
 - **Hidden words and accounts.** Fold posts and reels that match words or accounts, hide those accounts' stories, and fold posts above or below a like count. Lists are per profile and included in backups.
 - **Simplify Instagram** *(off by default)*. Hides the Reels, Explore and Create entries, the Repost, Save and Share buttons and chat call buttons, reorders the sidebar, and can lock scrolling in Reels. Messages-only mode keeps just messages, your profile and More, and can follow a schedule.
 
-### Reels and video
+</details>
+
+<details>
+<summary><b>Reels and video</b>: Video speed, video controls, reels auto-scroll, reel limits</summary>
 
 - **Video speed.** A speed button beside the mute button on every video, reel and story: 1×, 1.25×, 1.5×, 2×, 0.5×. Remembered per account.
 - **Video controls.** Keyboard shortcuts (K pause, M mute, J and L skip 5 seconds), a seek bar along the bottom of every video, picture-in-picture where the browser allows it, and optionally every new video starting muted, the posting date on each reel, and **the song on each reel** (the credit Instagram gives it, with a click to copy the name).
 - **Reels auto-scroll** *(off by default)*. In the Reels viewer only, moves to the next reel after the current one has played once, twice or three times, skipping sponsored reels. Pausing stops it, and it does nothing on any other page.
 - **Reel limits** *(off by default)*. A daily allowance by time and/or by number of reels, with a weekend allowance, exempt accounts, an optional strict mode, and two weeks of usage history.
 
-### Downloads and Gallery
+</details>
+
+<details>
+<summary><b>Downloads and Gallery</b>: Downloads, gallery, full-size photos</summary>
 
 - **Downloads.** Posts, reels, carousels, stories, highlight covers, profile pictures, voice messages and reel audio. Choose **Download locally** or **Save to Gallery**. Files go to `TheGram/<username>/` by default, with other naming patterns available, a retrying background download manager and progress on the button.
 - **Gallery.** Your own photos, videos and audio, kept in this browser per Instagram account: collections (a **collection per author** is made automatically when you save from Instagram), tags, search, a viewer, ZIP export, crop and rotate, and passcode-encrypted protected collections. Nothing is uploaded.
 - **Full-size photos.** A button opens a post's photo in full size with zoom, without a download or a request.
 
-### Profiles and analysis
+</details>
+
+<details>
+<summary><b>Profiles and analysis</b>: Profile tools, follower analysis, find in lists, follow requests log, watchlist</summary>
 
 - **Profile tools.** Copy a username, link, name or bio; view or download the full-size picture; exact follower counts; "Follows you"; likes, comments and dates on grid posts; and bulk download of the last 12, 50 or all posts (read slowly, up to 500) or the last 50 tagged posts.
 - **Follower analysis.** Press Scan on your own profile to see who does not follow you back, who you do not follow back, and new or lost followers since the last scan, with growth charts. It only reads. It never follows or unfollows anyone.
@@ -98,14 +105,20 @@ Every feature has its own switch, and most have options. Features marked *off by
 - **Follow requests log** and **Notification history** *(off by default)*. A private list of the requests you send, with a note when one is no longer pending, and the notifications you have seen, searchable in the dashboard.
 - **Watchlist** *(off by default)* and **Private profile notes.** Watch profiles you choose for changes to name, bio, links, pronouns, privacy or picture, checked gently while Instagram is open. Keep a private note per profile, written in the dashboard.
 
-### Messages
+</details>
+
+<details>
+<summary><b>Messages</b>: Message templates, chat tools, chat backgrounds, story tools</summary>
 
 - **Message templates.** Saved replies inserted from a button or Alt+T without sending.
 - **Chat tools.** Hide chosen chats from your inbox and the Share list (in this browser only), pin people to the top of the Share list, fold reels people send you, and hide the Notes row.
 - **Chat backgrounds** *(off by default)*. Pure black or a quiet gradient, for all chats or one. Only you see it.
 - **Story tools.** Copy a story's link, download it, or open the accounts it mentions, from a button in the corner of the viewer. Video stories can wait at their end, the viewer can move on after a like or reply, and your own stories can be kept in your Gallery.
 
-### Appearance and settings
+</details>
+
+<details>
+<summary><b>Appearance and settings</b>: OLED dark, accent color, instagram font, exact dates, start page, dashboard, profiles, backup and restore, troubleshooting report</summary>
 
 - **OLED dark.** Turns Instagram's dark mode true black, menus and dialogs included. Always on once Instagram's dark mode is on.
 - **Accent color** *(off by default)*. Your color for Instagram's buttons, links and, optionally, sidebar icons.
@@ -114,7 +127,19 @@ Every feature has its own switch, and most have options. Features marked *off by
 - **Profiles, backup and restore.** Multiple settings profiles linked to accounts, encrypted or plain backups, and merging a backup into another computer. History is never included.
 - **Troubleshooting report.** A report with versions and feature health, and no account names, addresses or page content, that you can attach to an issue.
 
+</details>
+
 The complete inventory and the verification status of every feature are in [FEATURES.md](FEATURES.md).
+
+<p align="center">
+  <img src="docs/readme/search.svg" width="100%" alt="The dashboard: acent colr is typed into the search, and three settings about the accent color are found">
+</p>
+<p align="center">
+  <img src="docs/screenshots/popup.png" alt="The toolbar popup with the pause switch, search, quick actions and ghost mode" width="49%">
+  <img src="docs/screenshots/gallery.png" alt="The Gallery: collections on the left, files as cards with big thumbnails" width="49%">
+</p>
+
+<sub>Screenshots use TheGram's synthetic test pages and data, so names and files are made up. The feed at the top of this page is drawn.</sub>
 
 ## Get started
 
@@ -178,29 +203,61 @@ The output is `.output/firefox-mv3/` (or `.output/chrome-mv3/`). The code is Typ
 
 ## FAQ
 
-**Does it work with my Instagram account without logging in somewhere else?**
+<details>
+<summary><b>Does it work with my Instagram account without logging in somewhere else?</b></summary>
+
 Yes. TheGram runs inside the Instagram tab you already have open. It has no login of its own and never sees your password or cookies.
 
-**Is it safe? Can Instagram ban me?**
+</details>
+
+<details>
+<summary><b>Is it safe? Can Instagram ban me?</b></summary>
+
 TheGram never likes, follows, comments or messages for you. It does make read requests to Instagram's web endpoints in your session for downloads, follower scans and the watchlist, one at a time, slowly, only on request or while Instagram is open, and it backs off when Instagram says to slow down. Instagram's terms restrict unofficial tools, so use it at your own risk.
 
-**Does ghost mode really hide me?**
+</details>
+
+<details>
+<summary><b>Does ghost mode really hide me?</b></summary>
+
 It holds back the signals that tell others you viewed a story, read a message or were typing, from this browser. It has **not** been checked against a second account on live Instagram, and it cannot hide everything (for example, anything you do on another device). Read [COMPATIBILITY.md](COMPATIBILITY.md#ghost-mode) before relying on it.
 
-**Can it recognize a song that has no credit?**
+</details>
+
+<details>
+<summary><b>Can it recognize a song that has no credit?</b></summary>
+
 No. It shows the song or original sound Instagram names for the reel. Recognizing uncredited audio needs a recognition service or a fingerprint database, and TheGram sends nothing to third parties.
 
-**Can it open view-once messages without the sender knowing?**
+</details>
+
+<details>
+<summary><b>Can it open view-once messages without the sender knowing?</b></summary>
+
 No, and it will not. View-once and disappearing media carry the sender's choice that they vanish and that they will know when it is opened. TheGram does not defeat that. See [COMPATIBILITY.md](COMPATIBILITY.md#disappearing-and-view-once-media).
 
-**Does it work on a phone or in Firefox for Android?**
+</details>
+
+<details>
+<summary><b>Does it work on a phone or in Firefox for Android?</b></summary>
+
 No. TheGram targets desktop Chrome and Firefox.
 
-**Does it send my data anywhere?**
+</details>
+
+<details>
+<summary><b>Does it send my data anywhere?</b></summary>
+
 No. There is no telemetry and no backend. Besides Instagram itself, the only thing it fetches is Instagram's own media files, when you download or save to the Gallery.
 
-**Why is some text English only?**
+</details>
+
+<details>
+<summary><b>Why is some text English only?</b></summary>
+
 Controls that find buttons by their label (Like, Share, Repost…) currently match English labels. Localization is planned.
+
+</details>
 
 ## Limits
 
